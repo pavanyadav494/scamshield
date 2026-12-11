@@ -1,0 +1,216 @@
+/*
+ * Tailwind v4 entry: config lives here, with no tailwind.config.js or PostCSS plugin.
+ * - Keep every @import in this top block, above @theme and the rest of the file. Install an
+ *   npm package before @importing its CSS. Never @import a remote URL (web fonts, CDN CSS): the
+ *   build resolves @import from the filesystem. Load those with a <link> in the head() of
+ *   src/routes/__root.tsx and name the family in a --font-* token in @theme inline below.
+ */
+@import "tailwindcss" source(none);
+@source "../src";
+@import "tw-animate-css";
+
+@custom-variant dark (&:is(.dark *));
+
+/*
+ * Design system definition.
+ *
+ * The design lives in this file: oklch color tokens on the shadcn variables
+ * (--background, --foreground, --primary, --secondary, --muted, --accent, ...) plus
+ * new tokens as needed, font tokens, and custom styles and animations.
+ *
+ * The @theme inline block maps CSS custom properties to Tailwind utility
+ * classes (e.g. --color-primary -> bg-primary, text-primary).
+ *
+ * The :root and .dark blocks define the actual color values using oklch.
+ * All colors MUST use oklch format.
+ *
+ * To add a new semantic color:
+ * 1. Add the variable to :root (light value) and .dark (dark value)
+ * 2. Register it in @theme inline as --color-<name>: var(--<name>)
+ */
+
+@theme inline {
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+  --radius-2xl: calc(var(--radius) + 8px);
+  --radius-3xl: calc(var(--radius) + 12px);
+  --radius-4xl: calc(var(--radius) + 16px);
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-ring-offset-background: var(--background);
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-ring: var(--sidebar-ring);
+  --color-risk-low: var(--risk-low);
+  --color-risk-medium: var(--risk-medium);
+  --color-risk-high: var(--risk-high);
+  --color-highlight: var(--highlight);
+  --color-primary-glow: var(--primary-glow);
+  --font-display: "Syne", "Space Grotesk", ui-sans-serif, sans-serif;
+  --animate-scan-sweep: scan-sweep 3s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+  --animate-radar: radar-spin 5s linear infinite;
+  --animate-marquee: marquee 36s linear infinite;
+  --animate-float: float 6s ease-in-out infinite;
+  --animate-rise: rise 0.7s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  --font-sans: "Space Grotesk", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, monospace;
+}
+
+:root {
+  color-scheme: dark;
+  --radius: 0.5rem;
+  --background: oklch(0.16 0.02 195);
+  --foreground: oklch(0.95 0.01 170);
+  --card: oklch(0.2 0.022 195);
+  --card-foreground: oklch(0.95 0.01 170);
+  --popover: oklch(0.2 0.022 195);
+  --popover-foreground: oklch(0.95 0.01 170);
+  --primary: oklch(0.86 0.2 150);
+  --primary-foreground: oklch(0.18 0.03 170);
+  --secondary: oklch(0.26 0.025 195);
+  --secondary-foreground: oklch(0.95 0.01 170);
+  --muted: oklch(0.24 0.022 195);
+  --muted-foreground: oklch(0.72 0.025 185);
+  --accent: oklch(0.28 0.03 190);
+  --accent-foreground: oklch(0.95 0.01 170);
+  --destructive: oklch(0.68 0.21 25);
+  --destructive-foreground: oklch(0.98 0.005 25);
+  --border: oklch(0.32 0.025 195);
+  --input: oklch(0.34 0.025 195);
+  --ring: oklch(0.86 0.2 150);
+  --risk-low: oklch(0.86 0.2 150);
+  --risk-medium: oklch(0.84 0.16 80);
+  --risk-high: oklch(0.7 0.21 25);
+  --highlight: oklch(0.7 0.21 25 / 28%);
+  --primary-glow: oklch(0.9 0.15 185);
+  --grid-line: oklch(0.86 0.2 150 / 7%);
+  --gradient-text: linear-gradient(100deg, oklch(0.86 0.2 150), oklch(0.9 0.15 185) 60%, oklch(0.95 0.05 170));
+  --gradient-radar: conic-gradient(from 0deg, transparent 0deg, transparent 270deg, oklch(0.86 0.2 150 / 40%) 360deg);
+  --gradient-hero: radial-gradient(ellipse 80% 60% at 50% -10%, oklch(0.86 0.2 150 / 16%), transparent 70%);
+  --shadow-glow: 0 0 40px -12px oklch(0.86 0.2 150 / 55%);
+  --chart-1: oklch(0.86 0.2 150);
+  --chart-2: oklch(0.84 0.16 80);
+  --chart-3: oklch(0.7 0.21 25);
+  --chart-4: oklch(0.7 0.12 220);
+  --chart-5: oklch(0.75 0.1 300);
+  --sidebar: oklch(0.2 0.022 195);
+  --sidebar-foreground: oklch(0.95 0.01 170);
+  --sidebar-primary: oklch(0.86 0.2 150);
+  --sidebar-primary-foreground: oklch(0.18 0.03 170);
+  --sidebar-accent: oklch(0.28 0.03 190);
+  --sidebar-accent-foreground: oklch(0.95 0.01 170);
+  --sidebar-border: oklch(0.32 0.025 195);
+  --sidebar-ring: oklch(0.86 0.2 150);
+}
+
+@layer base {
+  * {
+    border-color: var(--color-border);
+  }
+
+  body {
+    background-color: var(--color-background);
+    color: var(--color-foreground);
+    font-family: var(--font-sans);
+  }
+}
+
+@utility bg-grid {
+  background-image:
+    linear-gradient(var(--grid-line) 1px, transparent 1px),
+    linear-gradient(90deg, var(--grid-line) 1px, transparent 1px);
+  background-size: 44px 44px;
+}
+
+@utility mask-fade {
+  mask-image: radial-gradient(ellipse 80% 70% at 50% 20%, black 15%, transparent 75%);
+}
+
+@utility text-gradient {
+  background-image: var(--gradient-text);
+  background-clip: text;
+  color: transparent;
+}
+
+@utility glass {
+  background-color: color-mix(in oklab, var(--card) 72%, transparent);
+  backdrop-filter: blur(14px);
+}
+
+@utility glow-primary {
+  box-shadow: var(--shadow-glow);
+}
+
+/* Four corner brackets drawn as background layers, inset 8px from the edges. */
+@utility hud-corners {
+  background-image:
+    linear-gradient(var(--primary), var(--primary)), linear-gradient(var(--primary), var(--primary)),
+    linear-gradient(var(--primary), var(--primary)), linear-gradient(var(--primary), var(--primary)),
+    linear-gradient(var(--primary), var(--primary)), linear-gradient(var(--primary), var(--primary)),
+    linear-gradient(var(--primary), var(--primary)), linear-gradient(var(--primary), var(--primary));
+  background-repeat: no-repeat;
+  background-size:
+    14px 1.5px, 1.5px 14px, 14px 1.5px, 1.5px 14px,
+    14px 1.5px, 1.5px 14px, 14px 1.5px, 1.5px 14px;
+  background-position:
+    8px 8px, 8px 8px, calc(100% - 8px) 8px, calc(100% - 8px) 8px,
+    8px calc(100% - 8px), 8px calc(100% - 8px), calc(100% - 8px) calc(100% - 8px), calc(100% - 8px) calc(100% - 8px);
+}
+
+@keyframes scan-sweep {
+  0% { top: 0; opacity: 0; }
+  12% { opacity: 1; }
+  88% { opacity: 1; }
+  100% { top: 100%; opacity: 0; }
+}
+@keyframes radar-spin {
+  to { transform: rotate(360deg); }
+}
+@keyframes marquee {
+  to { transform: translateX(-50%); }
+}
+@keyframes float {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-8px); }
+}
+@keyframes rise {
+  from { opacity: 0; transform: translateY(14px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
