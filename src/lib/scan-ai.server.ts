@@ -33,6 +33,10 @@ const aiJsonSchema = {
   },
 } as const;
 
+const ollamaResponseSchema = z.object({
+  message: z.object({ content: z.string() }),
+});
+
 const geminiResponseSchema = z.object({
   candidates: z.array(
     z.object({
@@ -54,59 +58,109 @@ Return:
 - recommendations: 2-4 short, practical safety steps for this specific content.
 Be calibrated: ordinary personal or business messages with no scam signs score low.`;
 
+function createUserPrompt(
+  content: string,
+  contentType: ContentType,
+  ruleFindings: Indicator[],
+): string {
+  return `Type: ${contentType}\nAutomatic rule checks flagged: ${
+    ruleFindings.map((f) => f.title).join("; ") || "nothing"
+  }\n\nContent to analyze (between the markers):\n<<<CONTENT\n${content}\nCONTENT>>>`;
+}
+
+async function analyzeWithOllama(
+  content: string,
+  contentType: ContentType,
+  ruleFindings: Indicator[],
+): Promise<AiAnalysis> {
+  const model = process.env["OLLAMA_MODEL"]?.trim() || "qwen2.5:3b";
+  const baseUrl = process.env["OLLAMA_BASE_URL"]?.trim() || "http://127.0.0.1:11434";
+  const response = await fetch(`${baseUrl.replace(/\/+$/, "")}/api/chat`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    signal: AbortSignal.timeout(120_000),
+    body: JSON.stringify({
+      model,
+      stream: false,
+      format: aiJsonSchema,
+      options: { temperature: 0 },
+      messages: [
+        { role: "system", content: INSTRUCTIONS },
+        { role: "user", content: createUserPrompt(content, contentType, ruleFindings) },
+      ],
+    }),
+  });
+
+  if (!response.ok) {
+    const details = (await response.text()).slice(0, 500);
+    throw new Error(`Ollama returned ${response.status}: ${details || response.statusText}`);
+  }
+
+  const result = ollamaResponseSchema.parse(await response.json());
+  const text = result.message.content.trim();
+  if (!text) throw new Error("Ollama returned no analysis text.");
+
+  return aiSchema.parse(JSON.parse(text));
+}
+
+async function analyzeWithGemini(
+  content: string,
+  contentType: ContentType,
+  ruleFindings: Indicator[],
+  apiKey: string,
+): Promise<AiAnalysis> {
+  const model = process.env["GEMINI_MODEL"]?.trim() || "gemini-3.5-flash-lite";
+  const response = await fetch(
+    `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`,
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey },
+      signal: AbortSignal.timeout(30_000),
+      body: JSON.stringify({
+        systemInstruction: { parts: [{ text: INSTRUCTIONS }] },
+        contents: [
+          {
+            role: "user",
+            parts: [{ text: createUserPrompt(content, contentType, ruleFindings) }],
+          },
+        ],
+        generationConfig: {
+          responseMimeType: "application/json",
+          responseJsonSchema: aiJsonSchema,
+          temperature: 0,
+          maxOutputTokens: 1000,
+        },
+      }),
+    },
+  );
+
+  if (!response.ok) {
+    const details = (await response.text()).slice(0, 500);
+    throw new Error(`Gemini returned ${response.status}: ${details || response.statusText}`);
+  }
+
+  const result = geminiResponseSchema.parse(await response.json());
+  const text = result.candidates[0]?.content.parts
+    .map((part) => part.text ?? "")
+    .join("")
+    .trim();
+  if (!text) throw new Error("Gemini returned no analysis text.");
+
+  return aiSchema.parse(JSON.parse(text));
+}
+
 export async function analyzeWithAi(
   content: string,
   contentType: ContentType,
   ruleFindings: Indicator[],
 ): Promise<AiAnalysis | null> {
   try {
-    const apiKey = process.env["GEMINI_API_KEY"]?.trim();
-    if (!apiKey) throw new Error("GEMINI_API_KEY is not configured on the server.");
-
-    const model = process.env["GEMINI_MODEL"]?.trim() || "gemini-3.5-flash-lite";
-    const response = await fetch(
-      `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`,
-      {
-        method: "POST",
-        headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey },
-        signal: AbortSignal.timeout(30_000),
-        body: JSON.stringify({
-          systemInstruction: { parts: [{ text: INSTRUCTIONS }] },
-          contents: [
-            {
-              role: "user",
-              parts: [
-                {
-                  text: `Type: ${contentType}\nAutomatic rule checks flagged: ${
-                    ruleFindings.map((f) => f.title).join("; ") || "nothing"
-                  }\n\nContent to analyze (between the markers):\n<<<CONTENT\n${content}\nCONTENT>>>`,
-                },
-              ],
-            },
-          ],
-          generationConfig: {
-            responseMimeType: "application/json",
-            responseJsonSchema: aiJsonSchema,
-            temperature: 0,
-            maxOutputTokens: 1000,
-          },
-        }),
-      },
-    );
-
-    if (!response.ok) {
-      const details = (await response.text()).slice(0, 500);
-      throw new Error(`Gemini returned ${response.status}: ${details || response.statusText}`);
+    const geminiApiKey = process.env["GEMINI_API_KEY"]?.trim();
+    if (geminiApiKey) {
+      return await analyzeWithGemini(content, contentType, ruleFindings, geminiApiKey);
     }
 
-    const result = geminiResponseSchema.parse(await response.json());
-    const text = result.candidates[0]?.content.parts
-      .map((part) => part.text ?? "")
-      .join("")
-      .trim();
-    if (!text) throw new Error("Gemini returned no analysis text.");
-
-    return aiSchema.parse(JSON.parse(text));
+    return await analyzeWithOllama(content, contentType, ruleFindings);
   } catch (error) {
     console.error("[scan] AI analysis failed, using rule-based result only", error);
     return null;

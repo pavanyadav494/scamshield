@@ -14,24 +14,35 @@ ScamShield aims to improve digital awareness, strengthen cybersecurity practices
 
 Keywords: Artificial Intelligence, Cybersecurity, Scam Detection, Phishing Detection, Fraud Prevention, URL Analysis, Risk Assessment, Digital Safety.
 
-## Development
+## Run locally with Ollama
 
-Prefer working locally? You need Node.js and npm — [install with nvm](https://github.com/nvm-sh/nvm#installing-and-updating).
+ScamShield uses Ollama running on your own computer for AI analysis. No AI API key is needed. Install [Ollama for Windows](https://ollama.com/download/windows), open a new PowerShell window, and run:
 
-```sh
-git clone <this-repository-url>
-cd <repository-name>
-npm i
+```powershell
+ollama --version
+ollama pull qwen2.5:3b
+```
+
+Then, from the project folder, start ScamShield:
+
+```powershell
+npm install
 npm run dev
 ```
 
-### Gemini AI analysis
+Open the local address printed by Vite. Keep Ollama running while you scan. The default model is `qwen2.5:3b`; to choose another installed model, set `OLLAMA_MODEL`. The server connects to `http://127.0.0.1:11434` by default; set `OLLAMA_BASE_URL` only if Ollama is listening elsewhere. If Ollama is unavailable, ScamShield still returns its rule-based analysis.
 
-ScamShield uses Google's hosted Gemini API for AI analysis:
+## Deploy with GitHub and Vercel
 
-1. Create a Gemini API key in [Google AI Studio](https://aistudio.google.com/apikey).
-2. Add `GEMINI_API_KEY` as an environment variable in Vercel's project settings. Keep it server-side; do not use a `VITE_` prefix or commit the key.
-3. Optionally set `GEMINI_MODEL`; the default is `gemini-3.5-flash-lite`.
-4. Redeploy the Vercel project so the server function receives the new environment variable.
+The app uses local Ollama when `GEMINI_API_KEY` is not set. A Vercel deployment cannot access Ollama running on your PC, so configure Gemini in Vercel to keep AI analysis enabled after deployment:
 
-For local development in PowerShell, set `$env:GEMINI_API_KEY="your-key"` before running `npm run dev`. Do not add a `VITE_` prefix or commit the key. If the key is missing or Gemini is unavailable, scans continue using the rule-based detector.
+1. Push the project to a GitHub repository. `.env` is ignored by Git; do not commit API keys.
+2. Import the repository in Vercel. The Vercel build preset is configured in `vite.config.ts`.
+3. Add these environment variables in the Vercel project settings:
+   - `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY`
+   - `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY`
+   - `GEMINI_API_KEY` (server-side only; do not use a `VITE_` prefix)
+   - Optionally `GEMINI_MODEL`; the default is `gemini-3.5-flash-lite`.
+4. Redeploy after saving the variables.
+
+When `GEMINI_API_KEY` is configured, the server uses Gemini. Without it, the app uses local Ollama; on Vercel, that local service is unavailable and scans fall back to rule-based analysis. Never commit the Gemini key or paste it into chat.
